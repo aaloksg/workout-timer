@@ -1,0 +1,25 @@
+/**
+ * src/styles/settings.scss
+ *
+ * Configures SASS variables and Vuetify overwrites
+ */
+
+// Import Roboto font
+@import '@fontsource/roboto/index.css';
+
+// Mobile-first layout settings
+html {
+  font-size: 14px;
+  font-family: 'Roboto', sans-serif;
+  
+  @media (min-width: 600px) {
+    font-size: 16px;
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Roboto', sans-serif;
+}
+

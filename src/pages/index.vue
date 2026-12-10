@@ -1,6 +1,7 @@
 <template>
   <v-container
     class="fill-height"
+    :class="{ 'py-0': store.currentSession }"
     max-width="600"
   >
     <v-responsive

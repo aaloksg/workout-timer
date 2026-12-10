@@ -1,5 +1,8 @@
 <template>
-  <div class="pa-4">
+  <div
+    class="pa-4 d-flex flex-column"
+    style="height: 100vh; height: 100dvh"
+  >
     <ConfirmDialog ref="confirmDialog" />
 
     <CountdownModal
@@ -123,7 +126,7 @@
     </div>
 
     <v-card
-      class="mt-4 pa-4"
+      class="mt-4 pa-4 sequence-card"
       elevation="1"
     >
       <v-card-title class="text-h6">Workout Sequence</v-card-title>
@@ -136,10 +139,14 @@
             v-for="(timer, index) in currentWorkout?.timers"
             :key="timer.id"
             :class="{ 'current-timer': index === currentTimerIndex }"
-            :style="index === currentTimerIndex ? {
-              backgroundColor: `${getTimerColor(timer.type)}1A`,
-              borderLeftColor: getTimerColor(timer.type)
-            } : undefined"
+            :style="
+              index === currentTimerIndex
+                ? {
+                    backgroundColor: `${getTimerColor(timer.type)}1A`,
+                    borderLeftColor: getTimerColor(timer.type)
+                  }
+                : undefined
+            "
             class="timer-list-item"
           >
             <template #prepend>
@@ -212,10 +219,15 @@ const progressPercent = computed(() => {
 
 const scrollToCurrentTimer = (): void => {
   nextTick(() => {
-    if (!timerListContainer.value) return
-    const currentElement = timerListContainer.value.querySelector('.current-timer')
+    const container = timerListContainer.value
+    if (!container) return
+    const currentElement = container.querySelector('.current-timer')
     if (!currentElement) return
-    currentElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const offset = currentElement.getBoundingClientRect().top - container.getBoundingClientRect().top
+    container.scrollTo({
+      top: container.scrollTop + offset - (container.clientHeight - currentElement.clientHeight) / 2,
+      behavior: 'smooth'
+    })
   })
 }
 
@@ -334,8 +346,16 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 
+.sequence-card {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .timer-list-container {
-  max-height: 400px;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
   border-radius: 4px;
   padding: 8px 0;

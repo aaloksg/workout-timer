@@ -25,9 +25,13 @@
           v-model="expandNewWorkout"
           class="mb-4"
         >
-          <v-expansion-panel title="New Workout">
+          <v-expansion-panel
+            title="New Workout"
+            value="new-workout-panel"
+          >
             <template #text>
               <v-text-field
+                ref="workoutNameInputRef"
                 v-model="newWorkoutName"
                 label="Workout Name"
                 placeholder="e.g., Pushups & Hold"
@@ -130,19 +134,21 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useWorkoutStore } from '@/stores/workout-store'
 import WorkoutEditor from '@/components/WorkoutEditor.vue'
 import WorkoutTimer from '@/components/WorkoutTimer.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import { VTextField } from 'vuetify/components'
 
 const appVersion = __APP_VERSION__
 
 const store = useWorkoutStore()
 const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
+const workoutNameInputRef = ref<InstanceType<typeof VTextField>>()
 const newWorkoutName = ref('')
 const editingWorkoutId = ref<string | null>(null)
-const expandNewWorkout = ref(!store.hasWorkouts)
+const expandNewWorkout = ref(store.hasWorkouts ? [] : ['new-workout-panel'])
 
 const editingWorkout = computed(() => {
   if (!editingWorkoutId.value) return null
@@ -153,7 +159,7 @@ const createWorkout = (): void => {
   if (!newWorkoutName.value.trim()) return
   store.createWorkout(newWorkoutName.value)
   newWorkoutName.value = ''
-  expandNewWorkout.value = false
+  expandNewWorkout.value = []
 }
 
 const startWorkout = (id: string): void => {
@@ -161,16 +167,19 @@ const startWorkout = (id: string): void => {
 }
 
 const deleteWorkout = (id: string): void => {
-  confirmDialog.value?.show({
-    title: 'Delete Workout',
-    message: 'Are you sure you want to delete this workout? This action cannot be undone.',
-  }).then((confirmed) => {
-    if (!confirmed) return
-    store.deleteWorkout(id)
-  })
+  confirmDialog.value
+    ?.show({
+      title: 'Delete Workout',
+      message: 'Are you sure you want to delete this workout? This action cannot be undone.'
+    })
+    .then((confirmed) => {
+      if (!confirmed) return
+      store.deleteWorkout(id)
+    })
 }
 
 const focusCreateForm = (): void => {
-  expandNewWorkout.value = true
+  expandNewWorkout.value = ['new-workout-panel']
+  nextTick(() => workoutNameInputRef.value?.focus())
 }
 </script>

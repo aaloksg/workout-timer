@@ -13,6 +13,8 @@ export interface Timer {
   duration: number // in seconds
 }
 
+export type NewTimer = Omit<Timer, 'id'>
+
 export interface Workout {
   id: string
   name: string

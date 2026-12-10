@@ -7,29 +7,39 @@
       @countdown-complete="onCountdownComplete"
     />
 
-    <v-card elevation="2" class="mb-4">
-      <v-card-text class="text-center">
-        <div class="text-h4 font-weight-bold mb-2">
+    <v-card
+      elevation="2"
+      class="mb-4"
+      :color="`${getTimerColor(currentTimer?.type)}4F`"
+      style=""
+    >
+      <v-card-text class="text-center position-relative">
+        <div
+          class="text-h4 mb-2"
+          style="font-size: 2rem"
+        >
           {{ currentTimer?.name }}
         </div>
         <v-chip
           :color="getTimerColor(currentTimer?.type)"
           text-color="white"
-          size="large"
-          class="mb-4"
+          compact
+          style="position: absolute; top: 0.5rem; right: 0.5rem"
         >
           {{ getTimerTypeLabel(currentTimer?.type) }}
         </v-chip>
-      </v-card-text>
-    </v-card>
 
-    <v-card elevation="2" class="mb-4">
-      <v-card-text class="text-center">
-        <div class="text-h1 font-weight-bold mb-4">
+        <div
+          class="font-weight-bold mb-4"
+          style="font-size: 6rem"
+        >
           {{ formatTime(timeRemaining) }}
         </div>
 
-        <div class="text-body-2 text-grey mb-4">
+        <div
+          class="text-grey font-weight-bold mb-4"
+          style="font-size: 0.875rem"
+        >
           Timer {{ currentTimerIndex + 1 }} of {{ totalTimers }}
         </div>
 
@@ -39,7 +49,10 @@
             height="8"
             class="mb-2"
           />
-          <div class="text-caption text-grey">
+          <div
+            class="text-grey font-weight-bold"
+            style="font-size: 0.75rem"
+          >
             {{ currentTimer?.duration }}s total
           </div>
         </div>
@@ -54,7 +67,10 @@
         color="success"
         @click="play"
       >
-        <v-icon icon="mdi-play" class="mr-2" />
+        <v-icon
+          icon="mdi-play"
+          class="mr-2"
+        />
         Start
       </v-btn>
       <v-btn
@@ -64,7 +80,10 @@
         color="warning"
         @click="pause"
       >
-        <v-icon icon="mdi-pause" class="mr-2" />
+        <v-icon
+          icon="mdi-pause"
+          class="mr-2"
+        />
         Pause
       </v-btn>
       <v-btn
@@ -74,7 +93,10 @@
         color="info"
         @click="resume"
       >
-        <v-icon icon="mdi-play" class="mr-2" />
+        <v-icon
+          icon="mdi-play"
+          class="mr-2"
+        />
         Resume
       </v-btn>
     </v-card-actions>
@@ -100,7 +122,10 @@
       </v-btn>
     </div>
 
-    <v-card class="mt-4 pa-4" elevation="1">
+    <v-card
+      class="mt-4 pa-4"
+      elevation="1"
+    >
       <v-card-title class="text-h6">Workout Sequence</v-card-title>
       <div
         ref="timerListContainer"
@@ -111,10 +136,15 @@
             v-for="(timer, index) in currentWorkout?.timers"
             :key="timer.id"
             :class="{ 'current-timer': index === currentTimerIndex }"
+            :style="index === currentTimerIndex ? {
+              backgroundColor: `${getTimerColor(timer.type)}1A`,
+              borderLeftColor: getTimerColor(timer.type)
+            } : undefined"
             class="timer-list-item"
           >
             <template #prepend>
               <v-chip
+                class="mr-2"
                 :color="getTimerColor(timer.type)"
                 :text-color="index === currentTimerIndex ? 'white' : 'white'"
                 :size="index === currentTimerIndex ? 'large' : 'small'"
@@ -122,9 +152,7 @@
                 {{ getTimerTypeLabel(timer.type) }}
               </v-chip>
             </template>
-            <v-list-item-title
-              :class="{ 'font-weight-bold': index === currentTimerIndex }"
-            >
+            <v-list-item-title :class="{ 'font-weight-bold': index === currentTimerIndex }">
               {{ timer.name }}
             </v-list-item-title>
             <v-list-item-subtitle>{{ timer.duration }}s</v-list-item-subtitle>
@@ -133,7 +161,7 @@
               <v-icon
                 v-if="index === currentTimerIndex"
                 icon="mdi-play-circle"
-                color="success"
+                :color="getTimerColor(timer.type)"
                 size="large"
               />
               <span
@@ -151,162 +179,148 @@
 </template>
 
 <script lang="ts" setup>
-  import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-  import { useWorkoutStore } from '@/stores/workout-store'
-  import type { TimerType } from '@/types/workout'
-  import { playStartBeep, playEndBeep, playDoubleBeep } from '@/utils/audio'
-  import CountdownModal from './CountdownModal.vue'
-  import ConfirmDialog from './ConfirmDialog.vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useWorkoutStore } from '@/stores/workout-store'
+import type { TimerType } from '@/types/workout'
+import { playStartBeep, playEndBeep, playDoubleBeep } from '@/utils/audio'
+import CountdownModal from './CountdownModal.vue'
+import ConfirmDialog from './ConfirmDialog.vue'
+import { getTimerColor, getTimerTypeLabel } from '@/utils/timer.ts'
 
-  const store = useWorkoutStore()
-  const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
-  const timerListContainer = ref<HTMLElement>()
-  const timeRemaining = ref(0)
-  const showCountdown = ref(true)
-  let animationFrameId: number | null = null
+const store = useWorkoutStore()
+const confirmDialog = ref<InstanceType<typeof ConfirmDialog>>()
+const timerListContainer = ref<HTMLElement>()
+const timeRemaining = ref(0)
+const showCountdown = ref(true)
+let animationFrameId: number | null = null
 
-  const currentSession = computed(() => store.currentSession)
-  const currentWorkout = computed(() => store.currentWorkout)
-  const currentTimer = computed(() => store.currentTimer)
-  const isLastTimer = computed(() => store.isLastTimer)
+const currentSession = computed(() => store.currentSession)
+const currentWorkout = computed(() => store.currentWorkout)
+const currentTimer = computed(() => store.currentTimer)
+const isLastTimer = computed(() => store.isLastTimer)
 
-  const currentTimerIndex = computed(() => currentSession.value?.currentTimerIndex ?? 0)
-  const totalTimers = computed(() => currentWorkout.value?.timers.length ?? 0)
+const currentTimerIndex = computed(() => currentSession.value?.currentTimerIndex ?? 0)
+const totalTimers = computed(() => currentWorkout.value?.timers.length ?? 0)
 
-  const isRunning = computed(() => currentSession.value?.isRunning ?? false)
-  const isPaused = computed(() => currentSession.value?.isPaused ?? false)
+const isRunning = computed(() => currentSession.value?.isRunning ?? false)
+const isPaused = computed(() => currentSession.value?.isPaused ?? false)
 
-  const progressPercent = computed(() => {
-    const duration = currentTimer.value?.duration ?? 1
-    return Math.max(0, Math.min(100, (timeRemaining.value / duration) * 100))
+const progressPercent = computed(() => {
+  const duration = currentTimer.value?.duration ?? 1
+  return Math.max(0, Math.min(100, (timeRemaining.value / duration) * 100))
+})
+
+const scrollToCurrentTimer = (): void => {
+  nextTick(() => {
+    if (!timerListContainer.value) return
+    const currentElement = timerListContainer.value.querySelector('.current-timer')
+    if (!currentElement) return
+    currentElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
   })
+}
 
-  const scrollToCurrentTimer = (): void => {
-    nextTick(() => {
-      if (!timerListContainer.value) return
-      const currentElement = timerListContainer.value.querySelector('.current-timer')
-      if (!currentElement) return
-      currentElement.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    })
-  }
-
-  watch(() => currentTimerIndex.value, () => {
+watch(
+  () => currentTimerIndex.value,
+  () => {
     scrollToCurrentTimer()
-  })
+  }
+)
 
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60)
-    const secs = Math.floor(seconds % 60)
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+const formatTime = (seconds: number): string => {
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
+
+const updateTimer = (): void => {
+  if (!currentSession.value || !currentTimer.value) return
+
+  if (!isRunning.value) {
+    timeRemaining.value = currentSession.value.timeRemaining || currentTimer.value.duration
+    return
   }
 
-  const getTimerColor = (type?: TimerType): string => {
-    if (!type) return '#999'
-    const colors: Record<TimerType, string> = {
-      setup: '#2196F3',
-      rest: '#4CAF50',
-      effort: '#FF9800',
-    }
-    return colors[type]
+  const elapsed = (Date.now() - (currentSession.value.startedAt ?? Date.now())) / 1000
+  timeRemaining.value = Math.max(0, currentTimer.value.duration - elapsed)
+
+  if (timeRemaining.value <= 0) {
+    onTimerComplete()
   }
 
-  const getTimerTypeLabel = (type?: TimerType): string => {
-    if (!type) return ''
-    const labels: Record<TimerType, string> = {
-      setup: 'Setup',
-      rest: 'Rest',
-      effort: 'Effort',
-    }
-    return labels[type]
+  store.updateTimeRemaining(timeRemaining.value)
+}
+
+const onTimerComplete = (): void => {
+  if (!currentTimer.value) return
+
+  if (isLastTimer.value) {
+    playDoubleBeep(currentTimer.value.type as TimerType)
+    store.stopWorkout()
+    return
   }
 
-  const updateTimer = (): void => {
-    if (!currentSession.value || !currentTimer.value) return
+  playEndBeep(currentTimer.value.type as TimerType)
+  store.nextTimer()
+  const nextTimer = store.currentTimer
+  if (!nextTimer) return
+  playStartBeep(nextTimer.type as TimerType)
+  store.playTimer()
+}
 
-    if (!isRunning.value) {
-      timeRemaining.value = currentSession.value.timeRemaining || currentTimer.value.duration
-      return
-    }
+const onCountdownComplete = (): void => {
+  showCountdown.value = false
+  play()
+}
 
-    const elapsed = (Date.now() - (currentSession.value.startedAt ?? Date.now())) / 1000
-    timeRemaining.value = Math.max(0, currentTimer.value.duration - elapsed)
+const play = (): void => {
+  if (!currentTimer.value) return
+  store.playTimer()
+  playStartBeep(currentTimer.value.type as TimerType)
+}
 
-    if (timeRemaining.value <= 0) {
-      onTimerComplete()
-    }
+const pause = (): void => {
+  store.pauseTimer()
+}
 
-    store.updateTimeRemaining(timeRemaining.value)
-  }
+const resume = (): void => {
+  store.resumeTimer()
+}
 
-  const onTimerComplete = (): void => {
-    if (!currentTimer.value) return
+const skip = (): void => {
+  const wasRunning = isRunning.value
+  store.nextTimer()
+  if (!wasRunning) return
+  const nextTimer = store.currentTimer
+  if (!nextTimer) return
+  playStartBeep(nextTimer.type as TimerType)
+  store.playTimer()
+}
 
-    if (isLastTimer.value) {
-      playDoubleBeep(currentTimer.value.type as TimerType)
-      store.stopWorkout()
-      return
-    }
-
-    playEndBeep(currentTimer.value.type as TimerType)
-    store.nextTimer()
-    const nextTimer = store.currentTimer
-    if (!nextTimer) return
-    playStartBeep(nextTimer.type as TimerType)
-    store.playTimer()
-  }
-
-  const onCountdownComplete = (): void => {
-    showCountdown.value = false
-    play()
-  }
-
-  const play = (): void => {
-    if (!currentTimer.value) return
-    store.playTimer()
-    playStartBeep(currentTimer.value.type as TimerType)
-  }
-
-  const pause = (): void => {
-    store.pauseTimer()
-  }
-
-  const resume = (): void => {
-    store.resumeTimer()
-  }
-
-  const skip = (): void => {
-    const wasRunning = isRunning.value
-    store.nextTimer()
-    if (!wasRunning) return
-    const nextTimer = store.currentTimer
-    if (!nextTimer) return
-    playStartBeep(nextTimer.type as TimerType)
-    store.playTimer()
-  }
-
-  const stop = (): void => {
-    confirmDialog.value?.show({
+const stop = (): void => {
+  confirmDialog.value
+    ?.show({
       title: 'Stop Workout',
-      message: 'Are you sure you want to stop the workout?',
-    }).then((confirmed) => {
+      message: 'Are you sure you want to stop the workout?'
+    })
+    .then((confirmed) => {
       if (!confirmed) return
       store.stopWorkout()
     })
-  }
+}
 
-  onMounted(() => {
-    const animate = (): void => {
-      updateTimer()
-      animationFrameId = requestAnimationFrame(animate)
-    }
+onMounted(() => {
+  const animate = (): void => {
+    updateTimer()
     animationFrameId = requestAnimationFrame(animate)
-  })
+  }
+  animationFrameId = requestAnimationFrame(animate)
+})
 
-  onBeforeUnmount(() => {
-    if (animationFrameId !== null) {
-      cancelAnimationFrame(animationFrameId)
-    }
-  })
+onBeforeUnmount(() => {
+  if (animationFrameId !== null) {
+    cancelAnimationFrame(animationFrameId)
+  }
+})
 </script>
 
 <style scoped>
@@ -334,8 +348,7 @@
 }
 
 .timer-list-item.current-timer {
-  background-color: rgba(76, 175, 80, 0.1);
-  border-left: 4px solid #4CAF50;
+  border-left: 4px solid;
   padding-left: 12px;
 }
 </style>
